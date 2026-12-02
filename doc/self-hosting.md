@@ -120,16 +120,17 @@ the app service — it is just `npm run admin grant you@example.com`. More in
 
 ## Updating
 
-`latest` follows the main branch. Every build is also tagged by its commit,
-`sha-abc1234`, and releases by their version, `1.2.3`: to update only when you
-decide, set the image in `.env`:
+The compose files run the release `1.0.0`. To run another one, set the image
+in `.env`:
 
 ```bash
-IMPRIME_IMAGE=ghcr.io/remidufeu/imprime:sha-abc1234
+IMPRIME_IMAGE=ghcr.io/remidufeu/imprime:1.0.0
 ```
 
-then `docker compose pull && docker compose up -d`. Back up first (see
-[Backups](#backups)).
+Releases are tagged by their version, `1.0.0`, and every build by its commit,
+`sha-abc1234`. `latest` follows the main branch, released or not. To update,
+change the tag, then `docker compose pull && docker compose up -d`. Back up
+first (see [Backups](#backups)).
 
 ## Backups
 

@@ -2,7 +2,7 @@
 
 services:
   app:
-    image: ${IMPRIME_IMAGE:-ghcr.io/remidufeu/imprime:latest}
+    image: ${IMPRIME_IMAGE:-ghcr.io/remidufeu/imprime:1.0.0}
     restart: unless-stopped
     ports:
       # This machine only, where the reverse proxy runs. To open it to the

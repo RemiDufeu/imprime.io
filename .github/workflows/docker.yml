@@ -1,9 +1,10 @@
 name: Docker image
 
-# The image docker-compose.yml deploys, for amd64 and arm64:
+# The image the compose files deploy, for amd64 and arm64:
 #   ghcr.io/<owner>/imprime:latest       the main branch, at every push
 #   ghcr.io/<owner>/imprime:1.2.3, :1.2  a tag v1.2.3
 #   ghcr.io/<owner>/imprime:sha-abc1234  every build, to pin one exactly
+# The compose files and .env.example name a release: update them for each new one.
 on:
   push:
     branches: [main]
