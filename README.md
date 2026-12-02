@@ -36,7 +36,7 @@ Generating documents from code is still tedious: DOCX markup is hard to maintain
 - A default style (font and background color) per template
 - Test API
 
-The roadmap evolves with your feedback. Issues and pull requests are welcome: open an [issue](https://github.com/RemiDufeu/imprime.io/issues) to suggest a feature, or vote for the ones that interest you.
+The roadmap evolves with your feedback. Issues and pull requests are welcome (see [Contributing](./CONTRIBUTING.md)): open an [issue](https://github.com/RemiDufeu/imprime.io/issues) to suggest a feature, or vote for the ones that interest you.
 
 ## License
 
