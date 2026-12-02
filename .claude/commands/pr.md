@@ -64,9 +64,9 @@ findings, or state in the PR why each is deliberate.
 - <the editor-vs-PDF comparison, with the template and variable values to use>
 - <anything a reviewer must look at rather than read>
 
-## Development data to reset
+## Stored data
 
-<collections to drop before running this branch, or "none" — pre-production, nothing is migrated>
+<what happens to documents already saved: kept as they are, or the migration and how it runs — or "unaffected">
 ```
 
 The **Needs manual review** section is the point of this command. In a repository

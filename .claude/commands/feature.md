@@ -31,15 +31,14 @@ Invoke `imprime-explorer` on the area involved. You need, before designing:
 
 Present what exploration found, then ask the design questions it raised —
 typically: does this need to appear in the PDF, does it need to be reachable
-from the SDK or MCP. Not what happens to templates saved before the change:
-Imprime is pre-production, and stored data is reset, never migrated
-(→ skill `backend-persistence`). Wait for answers.
+from the SDK or MCP, and, when a stored format changes, what happens to
+templates saved before (→ skill `backend-persistence`). Wait for answers.
 
 ### 4. Design
 
 Invoke `imprime-architect`. Expect a blueprint with package placement, an
 ordered site list (common → sdk → backend → frontend, so the build stays green),
-a surface table, the development data to reset, and what is verifiable by the compiler
+a surface table, what happens to stored data, and what is verifiable by the compiler
 versus what needs a generated PDF.
 
 **Present the blueprint and wait for approval before implementing.**
@@ -50,9 +49,9 @@ Follow the approved site order. While implementing:
 
 - put anything both renderers need in `packages/common/src/rendering/`
 - extend the union and let the compiler enumerate the sites; do not suppress it
-- no migration script, startup backfill or fallback for documents saved
-  before; a new field is optional only when its absence means something, with
-  that meaning in a comment (→ skill `backend-persistence`)
+- documents saved before keep loading and rendering, or the change ships with
+  the migration approved in the blueprint; the meaning of an absent optional
+  field goes in a comment (→ skill `backend-persistence`)
 - match the surrounding file's formatting; do not reformat untouched lines
 
 Run `/verify` as you go, not only at the end.

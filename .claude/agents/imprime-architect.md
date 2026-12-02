@@ -34,11 +34,10 @@ repository's boundaries. You do not write the implementation.
 1. Read the request; restate it in terms of the domain model.
 2. Read the relevant code — do not design from the skills alone.
 3. Identify the minimal change that satisfies it, then the sites it forces.
-4. Call out risks: coordinate spaces, render drift, silent degradation. Not
-   persisted-data compatibility: Imprime is pre-production, so the design has
-   no migration, no backfill and no fallback for documents saved before — a new
-   field is optional only when its absence means something
-   (→ skill `backend-persistence`).
+4. Call out risks: coordinate spaces, render drift, silent degradation, and
+   persisted-data compatibility: Imprime is in production, so the design says
+   how documents saved before the change keep loading and rendering, or how
+   they are migrated (→ skill `backend-persistence`).
 5. Stop and present. Do not start implementing.
 
 ## Output
@@ -66,8 +65,8 @@ repository's boundaries. You do not write the implementation.
 | MCP | | |
 | Editor store | | |
 
-### Development data to reset
-<the collections to drop for this change, or "none" — never a migration>
+### Stored data
+<what the change does to documents already saved, and how they are kept or migrated, or "unaffected">
 
 ### Verification
 - Compiler catches: <...>

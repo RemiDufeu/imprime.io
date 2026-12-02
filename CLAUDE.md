@@ -97,12 +97,11 @@ generating a PDF, never by typecheck alone.
    from antd's `var(--ant-*)` CSS variables; spacing from the local
    `var(--space-*)` scale in `src/index.css`. Brand changes go in
    `src/config/antd-theme.ts`. → skill `frontend-styling`
-9. **Pre-production: no data migrations.** Imprime is not in production, so
-   nothing stored has to survive a change. Change a schema, a collection, a
-   field or a shape directly and reset the development database — never write
-   or propose a migration script, a startup backfill, or a fallback whose only
-   job is reading data saved before the change. Holds until the user says
-   Imprime is in production. → skill `backend-persistence`
+9. **Stored data survives every change.** Imprime is in production, and
+   self-hosted instances update by pulling an image. A change to a schema, a
+   collection, a field or a stored shape keeps what is already saved loading
+   and rendering, or ships with its migration — never a database to reset.
+   → skill `backend-persistence`
 
 ## Harness
 

@@ -1,6 +1,6 @@
 ---
 name: backend-persistence
-description: Imprime's Mongoose models and the mapping rules between documents and DTOs — schema anatomy, ownership scoping, the mapper naming and direction conventions, why update mappers whitelist field by field, ObjectId handling, aggregate composition, manual cascade deletes, and why nothing is migrated before production. Use when adding a collection or a field, changing a schema or a stored shape, writing or changing a mapper, or reviewing anything under models/.
+description: Imprime's Mongoose models and the mapping rules between documents and DTOs — schema anatomy, ownership scoping, the mapper naming and direction conventions, why update mappers whitelist field by field, ObjectId handling, aggregate composition, manual cascade deletes, and how stored data survives a change. Use when adding a collection or a field, changing a schema or a stored shape, writing or changing a mapper, or reviewing anything under models/.
 metadata:
   origin: adapted from ECC (github.com/affaan-m/ECC)
 ---
@@ -179,8 +179,8 @@ query belongs in the service.
 ### Adding a field
 
 1. the DTO in `packages/common/src/types.ts`
-2. the `I<Entity>` interface and the schema — `required` unless its absence
-   means something; never a default for documents saved before (→ the next section)
+2. the `I<Entity>` interface and the schema — `required` only once every stored
+   document has it (→ the next section)
 3. `<entity>ToDTO` — or it will never reach a client
 4. `<entity>CreateToModel` and `<entity>UpdateToModel` — or it can never be set
 5. the SDK, and the README if it is public (→ skill `api-surfaces`)
@@ -188,30 +188,32 @@ query belongs in the service.
 Steps 3 and 4 are where fields get silently dropped, because nothing fails: the
 optional DTO field simply stays `undefined` forever.
 
-## No migrations before production
+## Stored data survives a change
 
-Imprime is **not in production yet**: no stored template, page or variable has
-to survive a change. A schema, a collection name, a field or a stored shape is
-changed directly, and the development database is reset. This holds until the
-user says Imprime is in production.
+Imprime is **in production**, hosted and self-hosted: every stored template,
+page, variable and setting has to survive a change. A self-hosted instance
+updates by pulling an image, so nobody is there to fix its database by hand.
 
-So, for any change to what is persisted:
+For any change to what is persisted:
 
-- **no migration script** — not written, not proposed, not offered as an option;
-- **no startup backfill** that rewrites existing documents;
-- **no read-side fallback** — a schema `default`, a `?? legacyValue`, an
-  "unset means the old behaviour" — whose only job is coping with documents
-  saved before the change;
-- **no compatibility question** to the user about "templates saved before".
+- **adding a field** — documents saved before don't have it. Make it optional,
+  with the meaning of its absence documented, or give it a default that keeps
+  them rendering as they did. Adding `required` alone makes every older
+  document fail its next validated save;
+- **renaming, removing or reshaping** a field, a collection or a stored shape —
+  needs a migration, shipped in the same change. The repository has no
+  migration mechanism yet: propose one, and get the user's approval, before
+  writing the first;
+- **`.imprime.json` files** — a template exported before the change must still
+  import.
 
-What the change needs instead is one line in the summary or the PR: which
-development collections to drop, or "none". Never drop them yourself — the
-`.env` database is the user's, and a reset is theirs to run.
+Say in the summary or the PR what happens to documents already saved, or
+"unaffected". Never drop or rewrite a collection yourself — the `.env` database
+is the user's.
 
-**Test for an optional field** — does its absence mean something in the domain,
-for a document created today? `GroupShape.layout` unset is free positioning,
-`Paragraph.align` unset is left: those stay optional, with the meaning
-documented. A field every new document always has is required.
+**Test for an optional field** — does its absence mean something in the domain?
+`GroupShape.layout` unset is free positioning, `Paragraph.align` unset is left:
+those stay optional, with the meaning documented.
 
 ## Cascades and transactions
 

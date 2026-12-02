@@ -109,12 +109,11 @@ those areas, say which other agent should also run.
   `isContainerShape` — it will be incomplete the day a fourth container lands.
 - **A new optional field whose unset meaning is undocumented.** Optional is
   for a field whose absence means something in the domain — `GroupShape.layout`
-  unset is free positioning, said in a comment. A field every new document has
-  is required.
-- **A migration script, a startup backfill, or a fallback for documents saved
-  before the change.** Imprime is pre-production: stored data is reset, not
-  migrated (→ skill `backend-persistence`). Ask for it to be removed, and for
-  the collections to drop to be named instead.
+  unset is free positioning, said in a comment.
+- **A change to a schema, a collection, a field or a stored shape that breaks
+  documents already saved** — they no longer load, save or render the same, and
+  no migration ships with the change. Imprime is in production: stored data is
+  kept or migrated, never reset (→ skill `backend-persistence`).
 
 ### MEDIUM
 
@@ -151,8 +150,6 @@ those areas, say which other agent should also run.
   here by design. Flag a *new* service that departs from it, not the pattern.
 - **The absence of transactions** on an existing multi-collection operation.
   Flag it only if a new operation's partial-failure state is actively harmful.
-- **Documents saved before the change no longer loading or rendering.**
-  Pre-production: that is a development database to reset, not a defect.
 - The two pre-existing gaps still documented in the skills — unscoped images,
   and the non-recursive `collectImageIds` in `TemplateService` — unless the
   diff touches them. Both are known and deliberately deferred.

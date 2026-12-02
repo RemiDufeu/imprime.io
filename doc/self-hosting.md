@@ -5,11 +5,6 @@ address — beside a MongoDB. The image is published at
 `ghcr.io/remidufeu/imprime`, for amd64 and arm64: nothing needs to be cloned or
 built.
 
-> **Imprime is not in production yet.** An update may change how data is
-> stored with nothing to carry the old data over, and the database may then
-> need to be emptied. Pin an image (see [Updating](#updating)) and update when
-> you choose.
-
 ## What you need
 
 - Docker with Compose, or [Coolify](#coolify).
@@ -133,7 +128,8 @@ decide, set the image in `.env`:
 IMPRIME_IMAGE=ghcr.io/remidufeu/imprime:sha-abc1234
 ```
 
-then `docker compose pull && docker compose up -d`.
+then `docker compose pull && docker compose up -d`. Back up first (see
+[Backups](#backups)).
 
 ## Backups
 
