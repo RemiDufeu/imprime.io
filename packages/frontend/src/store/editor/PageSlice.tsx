@@ -1,4 +1,5 @@
-import type { Page, PageDTO, PageNumbering } from "@imprime/sdk"
+import type { Page, PageDTO, PageNumbering, PageRoot, Shape } from "@imprime/sdk"
+import { layoutPage } from "@imprime/sdk"
 import type { StateCreator } from "zustand"
 import type { TemplateSlice } from "./TemplateSlice"
 import type { HistorySlice } from "./HistorySlice"
@@ -8,6 +9,7 @@ import type { DocumentWriteSlice } from "./DocumentWriteSlice"
 import { templatesAPI } from "../../api/api"
 import { cloneShapeWithNewIds } from "../../utils/shapeTree"
 import { isPageNumberBox, splitPageNumberBox, withPageNumberBox } from "../../utils/pageNumbering"
+import { selectPageSize } from "./selectors"
 
 // `pages` in the order of `pageIds`; pages the list leaves out keep their
 // relative order, after it. `order` is rewritten to match.
@@ -30,13 +32,13 @@ export const pageBindings = (page: Page): PageBindings => ({ visibleWhen: page.v
 
 // What a page is created with: its content, and an `_id` when it comes back
 // from a deletion.
-type PageContent = Pick<PageDTO.Create, '_id' | 'shapes' | 'visibleWhen' | 'repeat' | 'hidePageNumber'>
+type PageContent = Pick<PageDTO.Create, '_id' | 'shapes' | 'visibleWhen' | 'repeat' | 'hidePageNumber' | 'root'>
 
 /**
  * The template's pages as a set: which one is on screen, adding, deleting and
- * reordering them, and the condition and repeat each carries. What a page
- * holds goes through DocumentWriteSlice — and so do its condition and repeat,
- * through its save queue.
+ * reordering them, and the condition, repeat and layout each carries. What a
+ * page holds goes through DocumentWriteSlice — and so do its condition, repeat
+ * and layout, through its save queue.
  */
 export interface PageSlice {
     currentPageIndex: number
@@ -44,14 +46,21 @@ export interface PageSlice {
     // belongs to the page being left.
     selectPage: (index: number) => void
     addPage: (afterIndex?: number) => Promise<void>
-    // A copy of the page right after it — shapes, condition and repeat — its
-    // shapes under new ids, and shown. Undone as an added page is.
+    // A copy of the page right after it — shapes, condition, repeat and
+    // layout — its shapes under new ids, and shown. Undone as an added page is.
     duplicatePage: (pageId: string) => Promise<void>
     deletePage: (pageId: string) => Promise<void>
     reorderPages: (pages: Page[]) => Promise<void>
     // Merged into the page's bindings: a field given as undefined is removed,
     // one left out is kept. Recorded for undo.
     updatePageBindings: (pageId: string, changes: Partial<PageBindings>) => void
+    // Merged into the page's layout and background, as its shapes' root group
+    // — a field given as undefined is removed, one left out is kept — and its
+    // shapes laid out again by it, unless only the background changed.
+    // Recorded with the shapes as they were: undo puts them back where they
+    // stood, which the old layout alone could not (a page that had none
+    // leaves its shapes wherever the new one placed them).
+    updatePageRoot: (pageId: string, changes: PageRoot) => void
     // The template's numbering, replaced whole — null numbers no page — and
     // its box put on, or taken off, every page that shows it. Recorded.
     setPageNumbering: (numbering: PageNumbering | null) => void
@@ -68,6 +77,10 @@ export interface PageSlice {
     // Replaces the page's bindings whole: set at once, saved in the page's
     // save queue, in order with its shape saves.
     _applyPageBindings: (pageId: string, bindings: PageBindings) => void
+    // Replaces the page's layout whole, and its shapes with `shapes`, which
+    // the caller has laid out by it — none when the layout did not move them:
+    // set at once, saved in the page's queue.
+    _applyPageRoot: (pageId: string, root: PageRoot | undefined, shapes?: Shape[]) => void
     _applyPageNumbering: (numbering: PageNumbering | null) => void
 }
 
@@ -112,6 +125,7 @@ export const createPageSlice: StateCreator<
                 visibleWhen: page.visibleWhen,
                 repeat: page.repeat,
                 hidePageNumber: page.hidePageNumber,
+                root: page.root,
             })
             _recordHistory({ kind: 'page', pageId: copy._id, snapshot: null })
         } catch {
@@ -157,6 +171,23 @@ export const createPageSlice: StateCreator<
         _applyPageBindings(pageId, { ...previous, ...changes })
     },
 
+    updatePageRoot: (pageId: string, changes: PageRoot) => {
+        const { template, _applyPageRoot, _recordHistory } = get()
+        const page = template?.pages.find(p => p._id === pageId)
+        if (!page) return
+        const root: PageRoot = { ...page.root, ...changes }
+        // The background moves nothing.
+        const moves = Object.keys(changes).some(key => key !== 'fill')
+
+        // Successive edits of the same fields — a gap typed digit by digit,
+        // a colour dragged across the picker — undo as one step.
+        _recordHistory(
+            { kind: 'page-root', pageId, root: page.root, shapes: moves ? page.shapes : undefined },
+            `page-root:${pageId}:${Object.keys(changes).sort().join(',')}`,
+        )
+        _applyPageRoot(pageId, root, moves ? layoutPage(page.shapes, root, selectPageSize(get())) : undefined)
+    },
+
     setPageNumbering: (numbering: PageNumbering | null) => {
         const { template, _applyPageNumbering, _recordHistory } = get()
         if (!template) return
@@ -189,6 +220,7 @@ export const createPageSlice: StateCreator<
                 visibleWhen: content.visibleWhen,
                 repeat: content.repeat,
                 hidePageNumber: content.hidePageNumber,
+                root: content.root,
             }
             : { order: index })
 
@@ -265,6 +297,22 @@ export const createPageSlice: StateCreator<
         })
         // Both fields, always: null removes what undefined leaves out.
         _savePage(pageId, { visibleWhen: bindings.visibleWhen ?? null, repeat: bindings.repeat ?? null })
+    },
+
+    _applyPageRoot: (pageId: string, root: PageRoot | undefined, shapes?: Shape[]) => {
+        const { template, _savePage, _writePageShapes } = get()
+        if (!template?.pages.some(p => p._id === pageId)) return
+
+        set({
+            template: {
+                ...template,
+                pages: template.pages.map(p => (p._id === pageId ? { ...p, root } : p)),
+            },
+        })
+        // The layout first: should the shapes' save fail, the server lays
+        // its own copy out by the layout it has.
+        _savePage(pageId, { root: root ?? null })
+        if (shapes) _writePageShapes(pageId, shapes)
     },
 
     _applyPageNumbering: (numbering: PageNumbering | null) => {

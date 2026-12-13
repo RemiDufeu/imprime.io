@@ -285,6 +285,16 @@ export type Shape =
 // repeat, so unlike a group it has no item's list field to iterate.
 export type PageRepeat = Pick<RepeatBinding, 'variableId'>
 
+// The page as the root group of its shapes: it lays them out over the whole
+// page as a group lays out its children, and paints its `fill` under all of
+// them as a group paints its background, with the same fields and meanings.
+// Unset — or a `layout` of 'none' — leaves them at their own x and y; unset
+// `fill` leaves the page white. It is as large as the page, never moves and
+// cannot be deleted; nor does it hug, for its size is the page's, nor take a
+// border. The template's page-number box is no child of it: it floats over
+// the page, where it is. Read through `pageRootGroup` and `getPageBackground`.
+export type PageRoot = Pick<GroupShape, 'layout' | 'justify' | 'align' | 'gap' | 'padding' | 'fill'>
+
 export interface Page {
   _id: string
   shapes: Shape[]
@@ -300,6 +310,10 @@ export interface Page {
   // Leaves the template's page-number box off this page — off every copy of
   // it. Ignored while the template numbers no page.
   hidePageNumber?: boolean
+  // How the page lays out its shapes, as their root group, and its
+  // background. Unset leaves them where they are on a white page, as every
+  // page saved before it existed does.
+  root?: PageRoot
   createdAt?: Date
   updatedAt?: Date
 }
@@ -458,6 +472,9 @@ export namespace TemplateFileDTO {
     visibleWhen?: VisibilityCondition
     repeat?: PageRepeat
     hidePageNumber?: boolean
+    // Unset leaves the shapes where they are: a file exported before pages
+    // had a layout imports as it always did.
+    root?: PageRoot
   }
 
   // An uploaded image, as `ImageDTO.Create` takes it back.
@@ -492,6 +509,10 @@ export namespace PageDTO {
     // null makes the page a single one again.
     repeat?: PageRepeat | null
     hidePageNumber?: boolean
+    // Replaces the page's layout whole; null leaves its shapes where they are.
+    // Sent without `shapes`, the page's shapes are laid out again by it; sent
+    // with them, they are stored as given, as `shapes` always is.
+    root?: PageRoot | null
   }
 
   export interface Create {
@@ -502,6 +523,7 @@ export namespace PageDTO {
     visibleWhen?: VisibilityCondition
     repeat?: PageRepeat
     hidePageNumber?: boolean
+    root?: PageRoot
     // Restores a deleted page under its former id, so references to it stay
     // valid (the editor's undo). Rejected with 409 when the id is in use.
     _id?: string

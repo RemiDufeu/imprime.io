@@ -27,7 +27,7 @@ Imprime turns a template — pages of shapes, some bound to variables — into a
 # Geometry
 - Every page of a template has the template's page size, in its own units: ${formats}. The PDF page is the same numbers in points.
 - A shape's x and y place the top-left corner of its box, relative to its parent group's box, or to the page at the root. Later shapes are drawn over earlier ones.
-- In a group with a layout (horizontal, vertical, stack), the children's x and y — and their size along a grow or a stretch — are computed: give them 0. The tools answer with the computed boxes.
+- In a group with a layout (horizontal, vertical, stack), the children's x and y — and their size along a grow or a stretch — are computed: give them 0. So are those of the shapes at the root of a page with a layout (see Layout). The tools answer with the computed boxes.
 - Nothing flows from one page to the next: a shape starting past a page's bottom or right edge, in a group or not — the end of a list grown too long — is left out of the PDF.
 
 # Layout
@@ -40,9 +40,10 @@ Lay content out with groups rather than with x and y: a layout still holds when 
 - Text is not measured, in a layout either: a text box is as tall as its height. Size it for its longest value.
 - In a stack, justify places each child horizontally and align vertically; "stretch" there sets the height only.
 - A group paints its own background and border (fill, stroke, strokeWidth, cornerRadius): no rectangle behind it is needed — a card is a group with a fill and padding.
+- A page is the root group of its shapes: root, on add_page or update_page, gives it a layout, justify, align, gap and padding — its margins — as a group has, over the whole page, and a fill: the page's background, under every shape, rather than a page-sized rectangle. It cannot be moved, resized or deleted, and does not hug. The page-number box is not laid out by it: it stays where it is.
 - A shape left out by its condition takes no room: what follows it moves up. rotation is drawn only: a layout places the unturned box.
 - Patterns:
-  - A page in a flow: one vertical group at the root, at the margins, the page's size less the margins, align "stretch", a gap between blocks. Header, then a body with grow: 1, then the footer: the footer stays at the bottom however little the body holds.
+  - A page in a flow: the page itself as a column — update_page with root { "layout": "vertical", "align": "stretch", "padding": the margins, "gap": between blocks } — rather than a page-sized group. Header, then a body with grow: 1, then the footer: the footer stays at the bottom however little the body holds.
   - A label and its value: a horizontal group of fixed height, align "center", a gap; the label at its own width, the value with grow: 1.
   - A table: a vertical group, hug: true, align "stretch"; a header row, then a row group with repeat on the list. Every row is a horizontal group of fixed height with align "stretch", its cells — a group with padding around a text, or a text alone — at the same widths, or the same grow, in every row: the columns line up.
   - A list of cards: the card (a vertical group, hug: true) with repeat, inside a vertical group with hug: true and a gap.

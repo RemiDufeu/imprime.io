@@ -21,9 +21,12 @@ interface ItemFieldsEditorProps {
   // Nesting depth, used only to indent. A `List` field declares its own item
   // fields, which is what lets a repeat nest on it.
   depth?: number
+  // The host's class, on this editor's root: a nested list's editor, inside
+  // it, takes none.
+  className?: string
 }
 
-export function ItemFieldsEditor({ value, onChange, depth = 0 }: ItemFieldsEditorProps) {
+export function ItemFieldsEditor({ value, onChange, depth = 0, className }: ItemFieldsEditorProps) {
   const fields = value ?? []
 
   const replaceAt = (index: number, field: VariableItemField) => {
@@ -34,7 +37,7 @@ export function ItemFieldsEditor({ value, onChange, depth = 0 }: ItemFieldsEdito
   const removeAt = (index: number) => onChange?.(fields.filter((_, i) => i !== index))
 
   return (
-    <div className="item-fields-editor" data-depth={depth}>
+    <div className={className ? `item-fields-editor ${className}` : 'item-fields-editor'} data-depth={depth}>
       {fields.map((field, index) => (
         <div key={index} className="item-field-row-group">
           <div className="item-field-row">

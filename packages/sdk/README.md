@@ -111,8 +111,8 @@ await client.deleteTemplate('674abc123def456')
 #### `addPage(templateId: string, page?: PageDTO.Create)`
 Add a page to a template and return it. Blank and last by default; `order`
 inserts it at that 0-based position, `shapes` gives it content, `visibleWhen`
-and `repeat` a condition and a repeat (see `updatePage`), and `_id` restores a
-deleted page under its former id (409 if that id is in use).
+and `repeat` a condition and a repeat, `root` a layout (see `updatePage`), and
+`_id` restores a deleted page under its former id (409 if that id is in use).
 
 ```typescript
 const page = await client.addPage('674abc123def456')
@@ -124,7 +124,13 @@ Update a page. Each field given replaces the page's, the others are left
 alone: `shapes` replaces all its shapes, `visibleWhen` exports it only while a
 boolean variable is `true` (`false` with `negate`), and `repeat` exports it once
 per item of a list variable, each copy's shapes reading their item's fields
-through `itemPath`. `null` removes a condition or a repeat.
+through `itemPath`. `root` makes the page the root group of its shapes: it lays
+them out as a group lays out its children — `layout`, `justify`, `align`, `gap`
+and `padding`, its margins — over the whole page, which it cannot hug, and
+paints `fill`, the page's background, under every shape (unset is white). Sent
+without `shapes`, the page's shapes are laid out again by it; the template's
+page-number box is never laid out, and stays where it is. `null` removes a
+condition, a repeat or a layout.
 
 ```typescript
 await client.updatePage('674abc123def456', 'page-123', {
@@ -137,6 +143,18 @@ await client.updatePage('674abc123def456', 'page-123', {
 await client.updatePage('674abc123def456', 'page-123', {
   repeat: { variableId: invoicesVariableId },
   visibleWhen: { variableId: invoicesVariableId, itemPath: 'paid' }
+})
+
+// The page as a column within 60-unit margins, on a light grey: header, a
+// body that takes the room left (`grow: 1`), and the footer at the bottom
+await client.updatePage('674abc123def456', 'page-123', {
+  root: {
+    layout: 'vertical',
+    align: 'stretch',
+    gap: 24,
+    padding: { top: 60, right: 60, bottom: 60, left: 60 },
+    fill: '#f1f5f9'
+  }
 })
 ```
 
@@ -553,8 +571,10 @@ Limits worth handling:
   `addPage` and `updatePage` fail with `400 INVALID_PAGE_CONDITION` when
   `visibleWhen` is not an object of an optional string `variableId` and
   `itemPath` and boolean `negate`, with `400 INVALID_PAGE_REPEAT` when `repeat`
-  is not an object of an optional string `variableId`, and with `400` naming
-  each reference when a variable id is not one of the template's.
+  is not an object of an optional string `variableId`, with
+  `400 INVALID_PAGE_ROOT` when `root` holds a value a group's layout could not,
+  and with `400` naming each reference when a variable id is not one of the
+  template's.
 
 ## TypeScript Support
 

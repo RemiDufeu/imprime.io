@@ -84,7 +84,12 @@ export function DefaultValueInput({ type, isRequired, maxLength, maxItems, itemF
         },
       ]}
     >
-      <Input placeholder="Optional" disabled={isRequired} count={maxLengthCount(maxLength)} />
+      <Input
+        className="variable-form-control"
+        placeholder="Optional"
+        disabled={isRequired}
+        count={maxLengthCount(maxLength)}
+      />
     </Form.Item>
   )
 }

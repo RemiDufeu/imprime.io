@@ -76,6 +76,7 @@ export class TemplateFileService {
         ...(page.visibleWhen ? { visibleWhen: page.visibleWhen } : {}),
         ...(page.repeat ? { repeat: page.repeat } : {}),
         ...(page.hidePageNumber ? { hidePageNumber: true } : {}),
+        ...(page.root ? { root: page.root } : {}),
       })),
       images,
     }
@@ -125,6 +126,7 @@ export class TemplateFileService {
         ...(page.visibleWhen ? { visibleWhen: page.visibleWhen } : {}),
         ...(page.repeat ? { repeat: page.repeat } : {}),
         ...(page.hidePageNumber ? { hidePageNumber: true } : {}),
+        ...(page.root ? { root: page.root } : {}),
       })),
       images: {},
     }, ownerId, 'shared')
@@ -178,11 +180,13 @@ export class TemplateFileService {
           visibleWhen: rebindBinding(filePage.visibleWhen, rebindVariable),
           repeat: rebindBinding(filePage.repeat, rebindVariable),
           ...(filePage.hidePageNumber ? { hidePageNumber: true } : {}),
+          // Before the shapes: they are laid out by it.
+          ...(filePage.root ? { root: filePage.root } : {}),
         }
         let pageId: string
         if (index === 0) {
           pageId = template.pages[0]._id
-          if (bindings.visibleWhen || bindings.repeat || bindings.hidePageNumber) {
+          if (bindings.visibleWhen || bindings.repeat || bindings.hidePageNumber || bindings.root) {
             await this.pageService.update(template._id, ownerId, pageId, bindings)
           }
         } else {

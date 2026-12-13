@@ -2,7 +2,8 @@ import { Tooltip } from 'antd'
 import { InfoCircleOutlined, RetweetOutlined } from '@ant-design/icons'
 import type { GroupShape } from '@imprime/sdk'
 import { useCurrentPage, useEditorStore } from '../../../../../../../store/editor/EditorStore'
-import { findShapeById } from '../../../../../../../utils/shapeTree'
+import { selectPageSize } from '../../../../../../../store/editor/selectors'
+import { findLayoutParent } from '../../../../../../../utils/shapeTree'
 import { repeatMenu } from '../../../../../../../utils/bindingMenus'
 import { itemFieldsInScope } from '../../../../../../../utils/variableScope'
 import { BindingButton } from '../BindingButton/BindingButton'
@@ -14,7 +15,7 @@ export function RepeatControl({ group }: { group: GroupShape }) {
   const updateShape = useEditorStore(state => state.updateShape)
   const variables = useEditorStore(state => state.template?.variableData) ?? []
   const currentPage = useCurrentPage()
-  const shapes = currentPage?.shapes ?? []
+  const pageSize = useEditorStore(selectPageSize)
 
   const itemLists = itemFieldsInScope(currentPage, group.id, variables, 'object-list')
   const menu = repeatMenu(group.repeat, variables, itemLists)
@@ -25,9 +26,9 @@ export function RepeatControl({ group }: { group: GroupShape }) {
     if (picked) updateShape(group.id, { repeat: picked.value })
   }
 
-  const parentId = findShapeById(shapes, group.id)?.parentGroupId ?? null
-  const parent = parentId !== null ? findShapeById(shapes, parentId)?.shape : undefined
-  const freeFormParent = parent?.type !== 'group' || (parent.layout ?? 'none') === 'none'
+  // At the root, the page lays the copies out when it has a layout.
+  const parent = currentPage ? findLayoutParent(currentPage, pageSize, group.id) : undefined
+  const freeFormParent = (parent?.layout ?? 'none') === 'none'
 
   return (
     <div className="toolbar-item">

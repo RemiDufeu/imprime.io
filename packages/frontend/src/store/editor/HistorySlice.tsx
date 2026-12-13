@@ -1,4 +1,4 @@
-import type { Shape, Page, PageNumbering, VariableData } from '@imprime/sdk'
+import type { Shape, Page, PageNumbering, PageRoot, VariableData } from '@imprime/sdk'
 import type { StateCreator } from 'zustand'
 import { message } from 'antd'
 import type { TemplateSlice } from './TemplateSlice'
@@ -34,6 +34,10 @@ export type HistoryEntry =
     | { kind: 'page-order'; pageIds: string[] }
     // A page's condition and repeat.
     | { kind: 'page-bindings'; pageId: string; bindings: PageBindings }
+    // A page's layout and background, and its shapes where that layout had
+    // them: a layout turned off leaves them wherever the last one placed
+    // them. No shapes when only the background changed.
+    | { kind: 'page-root'; pageId: string; root: PageRoot | undefined; shapes?: Shape[] }
     | { kind: 'title'; title: string }
     // The template's page numbering; null numbers no page.
     | { kind: 'page-numbering'; numbering: PageNumbering | null }
@@ -117,6 +121,16 @@ export const createHistorySlice: StateCreator<
                 const { currentPageIndex, selectPage, _applyPageBindings } = get()
                 if (index !== currentPageIndex) selectPage(index)
                 _applyPageBindings(entry.pageId, entry.bindings)
+                return inverse
+            }
+            case 'page-root': {
+                const index = template.pages.findIndex(s => s._id === entry.pageId)
+                if (index === -1) return null
+                const page = template.pages[index]
+                const inverse = { ...entry, root: page.root, shapes: entry.shapes && page.shapes }
+                const { currentPageIndex, selectPage, _applyPageRoot } = get()
+                if (index !== currentPageIndex) selectPage(index)
+                _applyPageRoot(entry.pageId, entry.root, entry.shapes)
                 return inverse
             }
             case 'page-numbering': {

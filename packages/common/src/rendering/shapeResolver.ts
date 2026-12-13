@@ -9,10 +9,13 @@ import type {
   CustomText,
   TextRun,
   PageNumbering,
+  PageRoot,
+  PageSize,
 } from '../types.js'
 import { isContainerShape } from '../types.js'
 import { layoutTree } from './groupLayout.js'
 import { PAGE_NUMBER_SHAPE_ID, showsPageNumber } from './pageNumbering.js'
+import { isPageLaidOut, layoutPage, pageRootGroup } from './pageRoot.js'
 import { getBorderOverhang } from './boxGeometry.js'
 import { getContentFrame, shapeToPage, PAGE_FRAME, type Frame } from './rotation.js'
 import {
@@ -176,6 +179,15 @@ export function getGroupBox(group: GroupShape): GroupBox {
   }
 }
 
+/**
+ * The page's own background, as the rectangle both renderers draw under every
+ * shape: its root group's (`pageRootGroup`), from `root.fill`. Null when it
+ * has none, the page left white.
+ */
+export function getPageBackground(root: PageRoot | undefined, size: PageSize): RectangleShape | null {
+  return getGroupBox(pageRootGroup(root, size, [])).background
+}
+
 // A variable run commits to its text here, an item-scoped one while the
 // scope stack is still live: the renderer runs after `resolveShapes` has
 // flattened the tree and cannot know which iteration a run came from. Every
@@ -259,19 +271,32 @@ function flatten(shapes: Shape[], frame: Frame): Shape[] {
   return out
 }
 
+// The page a tree is the shapes of, as their root group: its layout, and the
+// size it lays them out in.
+export interface PageContainer {
+  root?: PageRoot
+  size: PageSize
+}
+
 /**
  * Flatten a shape tree into absolute-positioned leaves, in three passes: the
  * data (hidden shapes and failed conditions dropped, repeated groups copied,
- * item values baked), then the layout of what that left (`layoutTree`: hugging
- * groups sized, children placed), then page space, with each group's box
- * emitted as rectangles and its rotation composed into its leaves.
+ * item values baked), then the layout of what that left (`layoutPage`: hugging
+ * groups sized, children placed — the shapes at the root by `page`, when it
+ * has a layout), then page space, with each group's box emitted as rectangles
+ * and its rotation composed into its leaves — the page's background first,
+ * under them all. Without `page`, the root is free and paints nothing.
  */
 export function resolveShapes(
   shapes: Shape[],
   ctx?: ResolveContext,
   scope: VariableScope = [],
+  page?: PageContainer,
 ): Shape[] {
-  return flatten(layoutTree(instantiate(shapes, ctx, scope, true)), PAGE_FRAME)
+  const instances = instantiate(shapes, ctx, scope, !isPageLaidOut(page?.root))
+  const laidOut = page ? layoutPage(instances, page.root, page.size) : layoutTree(instances)
+  const background = page ? getPageBackground(page.root, page.size) : null
+  return background ? [background, ...flatten(laidOut, PAGE_FRAME)] : flatten(laidOut, PAGE_FRAME)
 }
 
 // The copies of a page, each with the scope its shapes resolve in: a page
@@ -320,12 +345,17 @@ function bakePageNumbers(shapes: Shape[], number: number, total: number): Shape[
  * The pages a template exports, in order, once the data is applied: a
  * repeated page is replaced by its copies, in place; a copy whose condition
  * fails — checked against its own item, as a repeated group's — is gone; and
- * each copy's shapes are resolved (`resolveShapes`) in its item's scope, the
- * template's page-number box over them where `showsPageNumber` puts it. Page
- * numbers are written last, once the pages are counted: what is left holds
- * literal text only.
+ * each copy's shapes are resolved (`resolveShapes`) in its item's scope, laid
+ * out by the page's `root` in `pageSize`, the template's page-number box
+ * floating over them where `showsPageNumber` puts it. Page numbers are written
+ * last, once the pages are counted: what is left holds literal text only.
  */
-export function resolvePages(pages: Page[], ctx?: ResolveContext, numbering?: PageNumbering): Page[] {
+export function resolvePages(
+  pages: Page[],
+  pageSize: PageSize,
+  ctx?: ResolveContext,
+  numbering?: PageNumbering,
+): Page[] {
   const copies = pages.flatMap(page =>
     pageCopies(page, ctx)
       .filter(copy => isConditionMet(page.visibleWhen, ctx, copy.scope))
@@ -335,6 +365,7 @@ export function resolvePages(pages: Page[], ctx?: ResolveContext, numbering?: Pa
     const shapes = numbering && showsPageNumber(numbering, source, index)
       ? [...source.shapes, { ...numbering.box, id: PAGE_NUMBER_SHAPE_ID }]
       : source.shapes
-    return { ...page, shapes: bakePageNumbers(resolveShapes(shapes, ctx, scope), index + 1, copies.length) }
+    const resolved = resolveShapes(shapes, ctx, scope, { root: source.root, size: pageSize })
+    return { ...page, shapes: bakePageNumbers(resolved, index + 1, copies.length) }
   })
 }

@@ -1,6 +1,6 @@
-/* Hosted in a modal, so it grows with its content instead of filling the
-   fixed-height dropdown the form used to live in. A deep item schema still has
-   to stop somewhere short of the viewport. */
+/* Hosted in a modal of one width (VariableFormModal): the fields scroll
+   inside it, short of the viewport, and the actions under them stay in view
+   however long a list's schema and default grow. */
 .variable-form-panel {
   display: flex;
   flex-direction: column;
@@ -9,31 +9,71 @@
 .variable-form {
   display: flex;
   flex-direction: column;
-  max-height: 60vh;
+  /* One height whatever the type, so that picking one does not resize the
+     window, as its width does not: a scalar's few lines leave room below, a
+     list's schema and default scroll. Short of the viewport, less the
+     modal's title, padding and the actions. */
+  height: min(720px, calc(100vh - 200px));
   overflow-y: auto;
+  /* The scrollbar beside the fields rather than over their edge. */
+  padding-right: var(--space-s);
+  scrollbar-gutter: stable;
+}
+
+/* One property per line: its label in a column of one width, beside it. */
+.variable-form .ant-form-item {
+  margin-bottom: var(--ant-margin-xs);
+}
+
+.variable-form > .ant-form-item:last-child {
+  margin-bottom: 0;
+}
+
+.variable-form .ant-form-item-label {
+  flex: 0 0 120px;
+}
+
+.variable-form .ant-form-item-label > label {
+  font-size: var(--ant-font-size-sm);
+}
+
+/* Name, type, limit, required and a list's fields: as tall as the tallest
+   type's — five lines, a new list's, whose fields are only an "Add field" yet
+   — so the line before the default stays in place when the type changes.
+   A list's fields, once declared, push it down. Not shrunk by the scrolling
+   form: a min-height alone would let its content overflow onto the line. */
+.variable-form-declaration {
+  flex: none;
+  min-height: calc(5 * (var(--ant-control-height) + var(--ant-margin-xs)));
+}
+
+/* Each control at a width of its own rather than the line's: a name or a
+   default text, a type, a limit. */
+.variable-form .variable-form-control {
+  max-width: 400px;
+}
+
+.variable-form .variable-form-number {
+  width: 160px;
+}
+
+/* A list's fields: a name, a type, a limit and a flag per line, no wider
+   than they need. The default's table keeps the line's width, for its
+   columns. */
+.variable-form .variable-form-item-fields {
+  max-width: 640px;
+}
+
+/* Before the default value: the declaration above, a value below. */
+.variable-form .variable-form-divider {
+  margin: var(--space-s) 0;
 }
 
 .variable-form-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--ant-padding-xs);
-  margin-top: var(--ant-margin);
-}
-
-.variable-form .ant-form-item {
-  margin-bottom: var(--ant-margin-xs);
-}
-
-.variable-form .ant-form-item:last-child {
-  margin-bottom: 0;
   margin-top: var(--ant-margin-sm);
-}
-
-.variable-form .ant-form-item-label {
-  padding-bottom: 2px;
-}
-
-.variable-form .ant-form-item-label > label {
-  font-size: 12px;
-  height: auto;
+  padding-top: var(--ant-padding-sm);
+  border-top: var(--ant-line-width) var(--ant-line-type) var(--ant-color-split);
 }

@@ -1,10 +1,10 @@
-import { Input, Button, Form, Switch, Select, Tooltip } from 'antd'
+import { Input, Button, Divider, Form, Switch, Select, Tooltip } from 'antd'
 import { useState } from 'react'
 import { useEditorStore } from '../../../../../../../../store/editor/EditorStore'
 import type { VariableData, VariableItemField, VariableType, VariableValueType } from '@imprime/sdk'
 import { getVariableMaxItems, getVariableMaxLength } from '@imprime/sdk'
 import { parseApiError } from '../../../../../../../../utils/apiError'
-import { TypeSpecificFields } from './TypeSpecificFields'
+import { ItemFieldsField, LimitField } from './TypeSpecificFields'
 import { DefaultValueInput } from './DefaultValueInput'
 import { ReferenceImpactWarning } from './ReferenceImpactWarning'
 import { useSaveBlocker } from './useSaveBlocker'
@@ -125,11 +125,16 @@ export function VariableForm({ variable, onSaved, onCancel, lockedType }: Variab
     }
   }
 
+  // The properties read as a sheet, whatever the type: one per line, its
+  // label beside it, each control at a width of its own rather than the
+  // line's. The fields scroll; the actions below them stay in view, however
+  // long a list's schema and default grow.
   return (
     <div className="variable-form-panel">
       <Form
         form={form}
-        layout="vertical"
+        layout="horizontal"
+        labelAlign="left"
         className="variable-form"
         initialValues={{
           name: variable?.name,
@@ -141,41 +146,51 @@ export function VariableForm({ variable, onSaved, onCancel, lockedType }: Variab
           itemFields: variable?.itemFields,
         }}
       >
-        <Form.Item
-          label="Name"
-          name="name"
-          rules={[
-            { required: true, message: 'A name is required' },
-            { pattern: NAME_PATTERN, message: 'The name must start with a letter or underscore' },
-          ]}
-          // Renaming is safe by design: shapes reference a variable by id, and
-          // only the export payload is keyed by name.
-          extra={isEdit ? 'The export payload is keyed by this name.' : undefined}
-        >
-          <Input placeholder="e.g., userName" autoFocus />
-        </Form.Item>
+        {/* What the variable is, above the line: as tall whatever the type,
+            so that the line — and the default under it — stays in place when
+            the type changes, until a list's fields need more. */}
+        <div className="variable-form-declaration">
+          <Form.Item
+            label="Name"
+            name="name"
+            rules={[
+              { required: true, message: 'A name is required' },
+              { pattern: NAME_PATTERN, message: 'The name must start with a letter or underscore' },
+            ]}
+            // Renaming is safe by design: shapes reference a variable by id, and
+            // only the export payload is keyed by name.
+            extra={isEdit ? 'The export payload is keyed by this name.' : undefined}
+          >
+            <Input className="variable-form-control" placeholder="e.g., userName" autoFocus />
+          </Form.Item>
 
-        <Form.Item label="Type" name="type">
-          <Select
-            options={TYPE_OPTIONS}
-            disabled={lockedType !== undefined}
-            onChange={(value: VariableType) => {
-              setSelectedType(value)
-              form.setFieldValue('defaultValue', undefined)
-            }}
-          />
-        </Form.Item>
+          <Form.Item label="Type" name="type">
+            <Select
+              className="variable-form-control"
+              options={TYPE_OPTIONS}
+              disabled={lockedType !== undefined}
+              onChange={(value: VariableType) => {
+                setSelectedType(value)
+                form.setFieldValue('defaultValue', undefined)
+              }}
+            />
+          </Form.Item>
 
-        <Form.Item label="Required" name="required" valuePropName="checked">
-          <Switch
-            onChange={(checked) => {
-              setIsRequired(checked)
-              if (checked) form.setFieldValue('defaultValue', undefined)
-            }}
-          />
-        </Form.Item>
+          <LimitField type={selectedType} />
 
-        <TypeSpecificFields type={selectedType} />
+          <Form.Item label="Required" name="required" valuePropName="checked">
+            <Switch
+              onChange={(checked) => {
+                setIsRequired(checked)
+                if (checked) form.setFieldValue('defaultValue', undefined)
+              }}
+            />
+          </Form.Item>
+
+          <ItemFieldsField type={selectedType} />
+        </div>
+
+        <Divider className="variable-form-divider" />
 
         <DefaultValueInput
           type={selectedType}
@@ -188,21 +203,21 @@ export function VariableForm({ variable, onSaved, onCancel, lockedType }: Variab
         {variable !== undefined && (
           <ReferenceImpactWarning variable={variable} type={selectedType} itemFields={itemFields} />
         )}
-
-        <div className="variable-form-actions">
-          <Button onClick={onCancel}>Cancel</Button>
-          <Tooltip title={blocker}>
-            <Button
-              type="primary"
-              onClick={handleSubmit}
-              disabled={blocker !== null || isLoadingVariables}
-              loading={isLoadingVariables}
-            >
-              {isEdit ? 'Save' : 'Create'}
-            </Button>
-          </Tooltip>
-        </div>
       </Form>
+
+      <div className="variable-form-actions">
+        <Button onClick={onCancel}>Cancel</Button>
+        <Tooltip title={blocker}>
+          <Button
+            type="primary"
+            onClick={handleSubmit}
+            disabled={blocker !== null || isLoadingVariables}
+            loading={isLoadingVariables}
+          >
+            {isEdit ? 'Save' : 'Create'}
+          </Button>
+        </Tooltip>
+      </div>
     </div>
   )
 }

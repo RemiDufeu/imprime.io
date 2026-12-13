@@ -11,17 +11,18 @@ import { BoxControls } from './BoxControls'
 // it paints, and when it shows.
 export function GroupContextBar() {
   const group = useEditorStore(selectSelectedShape)
+  const updateShape = useEditorStore(state => state.updateShape)
 
   if (group?.type !== 'group') return null
 
   return (
     <div className="toolbar-container context-toolbar">
       <RepeatControl group={group} />
-      <Divider type="vertical" style={{ height: '24px' }} />
-      <LayoutControls group={group} />
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
+      <LayoutControls group={group} onChange={changes => updateShape(group.id, changes)} />
+      <Divider type="vertical" />
       <BoxControls group={group} />
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
       <FlexControl shape={group} />
       <ConditionControl shape={group} />
     </div>

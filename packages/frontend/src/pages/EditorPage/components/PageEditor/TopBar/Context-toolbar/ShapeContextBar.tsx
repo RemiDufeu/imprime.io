@@ -51,14 +51,14 @@ export function ShapeContextBar() {
         />
       </div>
 
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
 
       {/* Stroke Section */}
       <StrokeControls value={style} onChange={apply} />
 
       {isRectangleContext && (
         <>
-          <Divider type="vertical" style={{ height: '24px' }} />
+          <Divider type="vertical" />
 
           {rectangle ? (
             <CornerRadiusInput
@@ -84,7 +84,7 @@ export function ShapeContextBar() {
 
       {shape && (
         <>
-          <Divider type="vertical" style={{ height: '24px' }} />
+          <Divider type="vertical" />
           <FlexControl shape={shape} />
           <ConditionControl shape={shape} />
         </>

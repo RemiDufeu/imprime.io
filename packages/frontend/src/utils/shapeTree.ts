@@ -1,5 +1,14 @@
-import type { ContainerShape, Frame, Shape } from '@imprime/sdk'
-import { getContentFrame, isContainerShape, PAGE_FRAME, pointFromPage, shapeFromPage, shapeToPage } from '@imprime/sdk'
+import type { ContainerShape, Frame, GroupShape, Page, PageSize, Shape } from '@imprime/sdk'
+import {
+  getContentFrame,
+  isContainerShape,
+  PAGE_FRAME,
+  PAGE_NUMBER_SHAPE_ID,
+  pageRootGroup,
+  pointFromPage,
+  shapeFromPage,
+  shapeToPage,
+} from '@imprime/sdk'
 
 // Re-exported so tree helpers and their callers import the guard from one place.
 export { isContainerShape }
@@ -31,6 +40,19 @@ export function findShapeById(
     }
   }
   return null
+}
+
+/**
+ * The group a shape is laid out by: its parent group or, at the root, the page
+ * itself, as its shapes' root group (`pageRootGroup`). None for a shape not on
+ * the page, nor for the template's page-number box, which floats over it.
+ */
+export function findLayoutParent(page: Page, pageSize: PageSize, id: string): GroupShape | undefined {
+  const loc = findShapeById(page.shapes, id)
+  if (!loc || id === PAGE_NUMBER_SHAPE_ID) return undefined
+  if (loc.parentGroupId === null) return pageRootGroup(page.root, pageSize, page.shapes)
+  const parent = findShapeById(page.shapes, loc.parentGroupId)?.shape
+  return parent && isContainerShape(parent) ? parent : undefined
 }
 
 // The frame the children of `groupId` are drawn in — the page's for null, the

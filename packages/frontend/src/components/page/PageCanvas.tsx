@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 import type { Page } from '@imprime/sdk'
+import { getPageBackground } from '@imprime/sdk'
 import { SVGShape } from './svg/SVGShape'
 import { SVGSelectionWrapper } from './svg/SVGSelectionWrapper'
 import { SVGDrawingPreview } from './svg/SVGDrawingPreview'
 import { SVGDropHighlight } from './svg/SVGDropHighlight'
+import { SVGBox } from './svg/SVGBox'
 import { useEditorStore } from '../../store/editor/EditorStore'
 import { selectPageSize } from '../../store/editor/selectors'
 
@@ -56,6 +58,8 @@ export function PageCanvas({
     }, [readonly, isDragging, onDragMove, onDragEnd])
 
     const scale = Math.min(width / pageSize.width, height / pageSize.height)
+    // The page's own background, as the export draws it under every shape.
+    const background = getPageBackground(page.root, pageSize)
 
     // Convert mouse position to SVG coordinates
     const getSVGCoordinates = (clientX: number, clientY: number): { x: number; y: number } | null => {
@@ -130,6 +134,12 @@ export function PageCanvas({
             >
                 {/* Background */}
                 <rect width={pageSize.width} height={pageSize.height} fill="#ffffff" />
+                {/* Not a target: a click on it is a click on the empty page. */}
+                {background && (
+                    <g pointerEvents="none">
+                        <SVGBox box={background} />
+                    </g>
+                )}
 
                 {/* Existing shapes */}
                 {page.shapes.map((shape) => (

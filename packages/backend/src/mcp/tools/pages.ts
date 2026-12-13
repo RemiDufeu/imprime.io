@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { pageService, templateService } from '../../services/index.js'
 import { NotFoundError } from '../../services/errors.js'
 import { assertOwnsTemplate } from '../../middleware/requireOwnsTemplate.js'
-import { objectIdSchema, pageRepeatSchema, visibilityConditionSchema } from '../schemas.js'
+import { objectIdSchema, pageRepeatSchema, pageRootSchema, visibilityConditionSchema } from '../schemas.js'
 import { toolError, errorMessage, textResult } from './errors.js'
 
 const templateIdField = objectIdSchema.describe('_id of the template')
@@ -18,6 +18,10 @@ const hidePageNumberDescription =
 const repeatDescription =
   'Exported once per item of this object-list variable, in its place: its shapes read the item\'s properties ' +
   'through itemPath. The editor shows one copy'
+const rootDescription =
+  'How the page lays out the shapes at its root, as a group lays out its children, and its background (fill), ' +
+  'as a group\'s: the page is their root group, as large as the page, and padding is its margins. The ' +
+  'page-number box is not laid out: it stays where it is. Unset leaves the shapes at their x and y, on white'
 
 export function registerPageTools(server: McpServer, ownerId: string): void {
   server.registerTool(
@@ -32,6 +36,7 @@ export function registerPageTools(server: McpServer, ownerId: string): void {
         visibleWhen: visibilityConditionSchema.optional().describe(conditionDescription),
         repeat: pageRepeatSchema.optional().describe(repeatDescription),
         hidePageNumber: z.boolean().optional().describe(hidePageNumberDescription),
+        root: pageRootSchema.optional().describe(rootDescription),
       },
       outputSchema: {
         pageId: z.string().describe('_id of the new page'),
@@ -39,10 +44,14 @@ export function registerPageTools(server: McpServer, ownerId: string): void {
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    async ({ templateId, position, visibleWhen, repeat, hidePageNumber }) => {
+    async ({ templateId, position, visibleWhen, repeat, hidePageNumber, root }) => {
       try {
         await assertOwnsTemplate(templateId, ownerId)
-        const page = await pageService.create(templateId, ownerId, { order: position, visibleWhen, repeat, hidePageNumber })
+        const page = await pageService.create(
+          templateId,
+          ownerId,
+          { order: position, visibleWhen, repeat, hidePageNumber, root }
+        )
         return {
           ...textResult(`Page ${page._id} added at position ${page.order}.`),
           structuredContent: { pageId: page._id, position: page.order },
@@ -56,10 +65,10 @@ export function registerPageTools(server: McpServer, ownerId: string): void {
   server.registerTool(
     'update_page',
     {
-      title: 'Set a page\'s condition, repeat or page number',
+      title: 'Set a page\'s condition, repeat, layout or page number',
       description:
-        'Set or remove the condition and the repeat of a page, or whether it shows the page number. ' +
-        'A field left out is kept as it is.',
+        'Set or remove the condition, the repeat and the layout of a page, or whether it shows the page number. ' +
+        'A field left out is kept as it is. A new layout places the page\'s shapes at once.',
       inputSchema: {
         templateId: templateIdField,
         pageId: pageIdField,
@@ -67,13 +76,15 @@ export function registerPageTools(server: McpServer, ownerId: string): void {
           .describe(`${conditionDescription}. null removes it`),
         repeat: pageRepeatSchema.nullable().optional().describe(`${repeatDescription}. null removes it`),
         hidePageNumber: z.boolean().optional().describe(hidePageNumberDescription),
+        root: pageRootSchema.nullable().optional()
+          .describe(`${rootDescription}. Replaces the page's layout whole; null removes it`),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
-    async ({ templateId, pageId, visibleWhen, repeat, hidePageNumber }) => {
+    async ({ templateId, pageId, visibleWhen, repeat, hidePageNumber, root }) => {
       try {
         await assertOwnsTemplate(templateId, ownerId)
-        await pageService.update(templateId, ownerId, pageId, { visibleWhen, repeat, hidePageNumber })
+        await pageService.update(templateId, ownerId, pageId, { visibleWhen, repeat, hidePageNumber, root })
         return textResult(`Page ${pageId} updated.`)
       } catch (err) {
         return toolError(`Failed to update the page: ${errorMessage(err)}`)
@@ -128,8 +139,9 @@ export function registerPageTools(server: McpServer, ownerId: string): void {
     {
       title: 'Get a page',
       description:
-        'Read one page — its condition, repeat, page number and full shape tree, the JSON set_page_shapes takes ' +
-        'back — and the template\'s variables by _id, name and type: lighter than get_template on a long document.',
+        'Read one page — its condition, repeat, layout, page number and full shape tree, the JSON set_page_shapes ' +
+        'takes back — and the template\'s variables by _id, name and type: lighter than get_template on a long ' +
+        'document.',
       inputSchema: { templateId: templateIdField, pageId: pageIdField },
       annotations: { readOnlyHint: true },
     },
@@ -157,8 +169,8 @@ export function registerPageTools(server: McpServer, ownerId: string): void {
     {
       title: 'Duplicate a page',
       description:
-        'Add a copy of a page right after it: its shapes under new ids, its condition, repeat and page number as ' +
-        'they are. Returns the copy\'s _id.',
+        'Add a copy of a page right after it: its shapes under new ids, its condition, repeat, layout and page ' +
+        'number as they are. Returns the copy\'s _id.',
       inputSchema: { templateId: templateIdField, pageId: pageIdField },
       outputSchema: {
         pageId: z.string().describe('_id of the copy'),

@@ -1,12 +1,12 @@
 import type { PageDTO, PageNumbering, Shape } from '@imprime/sdk'
-import { layoutTree } from '@imprime/sdk'
+import { layoutPage } from '@imprime/sdk'
 import type { StateCreator } from 'zustand'
 import type { TemplateSlice } from './TemplateSlice'
 import type { PageSlice } from './PageSlice'
 import type { SelectionSlice } from './SelectionSlice'
 import type { HistorySlice } from './HistorySlice'
 import { templatesAPI } from '../../api/api'
-import { selectCurrentPage } from './selectors'
+import { selectCurrentPage, selectPageSize } from './selectors'
 import { splitPageNumberBox, withPageNumberBox } from '../../utils/pageNumbering'
 
 // What a shape write tells the history about itself.
@@ -139,18 +139,19 @@ export const createDocumentWriteSlice: StateCreator<
         updatePageShapes: (pageId: string, shapes: Shape[], hint?: HistoryHint) => {
             const { template, selectedShapeId, _recordHistory, _writePageShapes } = get()
             if (!template) return
-            const previous = template.pages.find(page => page._id === pageId)?.shapes
-            if (!previous) return
+            const page = template.pages.find(candidate => candidate._id === pageId)
+            if (!page) return
             // Hugging groups are sized and groups with a layout re-laid-out
-            // before the write — by the export's own `layoutTree` — so every
-            // consumer downstream reads final, real shape positions
-            // (rendering, hit-testing, selection).
-            const reflowed = layoutTree(shapes)
+            // before the write — the shapes at the root by the page's own
+            // layout — by the export's own `layoutPage`, so every consumer
+            // downstream reads final, real shape positions (rendering,
+            // hit-testing, selection). The page-number box floats.
+            const reflowed = layoutPage(shapes, page.root, selectPageSize(get()))
 
             _recordHistory({
                 kind: 'shapes',
                 pageId,
-                shapes: previous,
+                shapes: page.shapes,
                 selection: hint?.selection ?? selectedShapeId,
             }, hint?.mergeKey)
             _writePageShapes(pageId, reflowed)

@@ -1,25 +1,26 @@
 import { InputNumber, Tooltip } from 'antd'
 import type { Shape } from '@imprime/sdk'
-import { getGrow, getHugAxis } from '@imprime/sdk'
+import { getGrow, getHugAxis, PAGE_ROOT_ID } from '@imprime/sdk'
 import { useCurrentPage, useEditorStore } from '../../../../../../store/editor/EditorStore'
-import { findShapeById } from '../../../../../../utils/shapeTree'
+import { selectPageSize } from '../../../../../../store/editor/selectors'
+import { findLayoutParent } from '../../../../../../utils/shapeTree'
 
 // How much of its row's — or column's — free space a shape takes: CSS's
-// flex-grow. Only a child of a row or a column has any to take, so the control
-// shows nowhere else; one that hugs its content has none to give, and the
-// control is off there. Flex and a group's own hug on one axis exclude each
-// other: setting one clears the other.
+// flex-grow. Only a child of a row or a column has any to take — the page's
+// own shapes too, when the page is one — so the control shows nowhere else;
+// one that hugs its content has none to give, and the control is off there.
+// Flex and a group's own hug on one axis exclude each other: setting one
+// clears the other.
 export function FlexControl({ shape }: { shape: Shape }) {
   const updateShape = useEditorStore(state => state.updateShape)
   const currentPage = useCurrentPage()
+  const pageSize = useEditorStore(selectPageSize)
 
-  const shapes = currentPage?.shapes ?? []
-  const parentId = findShapeById(shapes, shape.id)?.parentGroupId ?? null
-  const parent = parentId !== null ? findShapeById(shapes, parentId)?.shape : undefined
-  if (parent?.type !== 'group' || (parent.layout !== 'horizontal' && parent.layout !== 'vertical')) return null
+  const parent = currentPage ? findLayoutParent(currentPage, pageSize, shape.id) : undefined
+  if (!parent || (parent.layout !== 'horizontal' && parent.layout !== 'vertical')) return null
 
   const axis = parent.layout === 'horizontal' ? 'width' : 'height'
-  const line = parent.layout === 'horizontal' ? 'row' : 'column'
+  const line = parent.id === PAGE_ROOT_ID ? 'page' : parent.layout === 'horizontal' ? 'row' : 'column'
   const grow = getGrow(shape)
   const parentHugs = getHugAxis(parent) === axis
   const hugsAlong = shape.type === 'group' && getHugAxis(shape) === axis

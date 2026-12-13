@@ -4,7 +4,8 @@ import { RotateRightOutlined } from '@ant-design/icons'
 import type { Shape } from '@imprime/sdk'
 import { getImposedAxes, getRotation, shapeToPage } from '@imprime/sdk'
 import { useCurrentPage, useEditorStore } from '../../../../store/editor/EditorStore'
-import { findShapeById } from '../../../../utils/shapeTree'
+import { selectPageSize } from '../../../../store/editor/selectors'
+import { findLayoutParent, findShapeById } from '../../../../utils/shapeTree'
 import { MIN_SIZE } from '../../../../utils/transform'
 import { HANDLE_OFFSET } from '../../../../components/page/svg/SVGSelectionWrapper'
 import './SelectionSize.css'
@@ -27,6 +28,7 @@ export default function SelectionSize() {
   const resizeShape = useEditorStore(state => state.resizeShape)
   const rotateShape = useEditorStore(state => state.rotateShape)
   const currentPage = useCurrentPage()
+  const pageSize = useEditorStore(selectPageSize)
 
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
   // The shape whose fields are open: selecting another one closes them.
@@ -86,8 +88,9 @@ export default function SelectionSize() {
 
   if (!position || !loc || !size) return null
 
-  const parent = loc.parentGroupId !== null ? findShapeById(currentPage!.shapes, loc.parentGroupId)?.shape : undefined
-  const imposed = parent?.type === 'group' ? getImposedAxes(parent, loc.shape) : { width: false, height: false }
+  // The page's layout too, at the root.
+  const parent = currentPage ? findLayoutParent(currentPage, pageSize, loc.shape.id) : undefined
+  const imposed = parent ? getImposedAxes(parent, loc.shape) : { width: false, height: false }
   const open = editingId === loc.shape.id && !isDragging
 
   return (
