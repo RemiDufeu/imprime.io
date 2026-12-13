@@ -154,7 +154,7 @@ export function createMcpRouter(): McpRouter {
       if (transport.sessionId) sessions.delete(transport.sessionId)
     }
 
-    const mcp = new McpServer({ name: 'imprime-mcp', version: '1.0.0' }, { instructions: MCP_INSTRUCTIONS })
+    const mcp = new McpServer({ name: 'imprime-mcp', version: '1.1.0' }, { instructions: MCP_INSTRUCTIONS })
     registerTools(mcp, ownerId)
     await mcp.connect(transport)
 
