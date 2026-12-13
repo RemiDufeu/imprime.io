@@ -247,8 +247,9 @@ export class ExportService {
     const ctx: ResolveContext = { variableValues, template }
     const { pageSize } = template
     // Repeated pages copied, pages whose condition fails left out: what is
-    // left is the PDF's pages, and a PDF needs one.
-    const exported = resolvePages(template.pages, ctx, template.pageNumbering)
+    // left is the PDF's pages, and a PDF needs one. Each is laid out in the
+    // page size, by its own layout.
+    const exported = resolvePages(template.pages, pageSize, ctx, template.pageNumbering)
     if (exported.length === 0) {
       throw new ValidationError(
         'No page to export: every page is left out by its condition, or repeated for an empty list',

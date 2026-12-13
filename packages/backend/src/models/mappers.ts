@@ -13,6 +13,7 @@ import type {
   PageDTO,
   PageNumbering,
   PageRepeat,
+  PageRoot,
   PreviewDTO,
   VariableData,
   VariableDTO,
@@ -42,6 +43,22 @@ function repeatFields(repeat: PageRepeat): PageRepeat {
   return repeat.variableId !== undefined ? { variableId: repeat.variableId } : {}
 }
 
+// A page's layout, field by field, as its condition: a subdocument going out
+// — its padding one too — a request body coming in.
+function rootFields(root: PageRoot): PageRoot {
+  const fields: PageRoot = {}
+  if (root.layout !== undefined) fields.layout = root.layout
+  if (root.justify !== undefined) fields.justify = root.justify
+  if (root.align !== undefined) fields.align = root.align
+  if (root.gap !== undefined) fields.gap = root.gap
+  if (root.padding !== undefined) {
+    const { top, right, bottom, left } = root.padding
+    fields.padding = { top, right, bottom, left }
+  }
+  if (root.fill !== undefined) fields.fill = root.fill
+  return fields
+}
+
 export function pageToDTO(doc: PageDocument): Page {
   return {
     _id: doc._id.toString(),
@@ -50,6 +67,7 @@ export function pageToDTO(doc: PageDocument): Page {
     ...(doc.visibleWhen ? { visibleWhen: conditionFields(doc.visibleWhen) } : {}),
     ...(doc.repeat ? { repeat: repeatFields(doc.repeat) } : {}),
     ...(doc.hidePageNumber !== undefined ? { hidePageNumber: doc.hidePageNumber } : {}),
+    ...(doc.root ? { root: rootFields(doc.root) } : {}),
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   }
@@ -125,8 +143,8 @@ export function templateUpdateToModel(
 export function pageCreateToModel(
   templateId: Types.ObjectId,
   order: number,
-  dto: Pick<PageDTO.Create, 'shapes' | 'visibleWhen' | 'repeat' | 'hidePageNumber'> = {}
-): Pick<IPage, 'templateId' | 'order' | 'shapes' | 'visibleWhen' | 'repeat' | 'hidePageNumber'> {
+  dto: Pick<PageDTO.Create, 'shapes' | 'visibleWhen' | 'repeat' | 'hidePageNumber' | 'root'> = {}
+): Pick<IPage, 'templateId' | 'order' | 'shapes' | 'visibleWhen' | 'repeat' | 'hidePageNumber' | 'root'> {
   return {
     templateId,
     order,
@@ -134,15 +152,16 @@ export function pageCreateToModel(
     ...(dto.visibleWhen ? { visibleWhen: conditionFields(dto.visibleWhen) } : {}),
     ...(dto.repeat ? { repeat: repeatFields(dto.repeat) } : {}),
     ...(dto.hidePageNumber ? { hidePageNumber: true } : {}),
+    ...(dto.root ? { root: rootFields(dto.root) } : {}),
   }
 }
 
-// A condition or a repeat set to undefined is unset on save: what `null`
-// asks for.
+// A condition, a repeat or a layout set to undefined is unset on save: what
+// `null` asks for.
 export function pageUpdateToModel(
   dto: PageDTO.Update
-): Partial<Pick<IPage, 'shapes' | 'visibleWhen' | 'repeat' | 'hidePageNumber'>> {
-  const update: Partial<Pick<IPage, 'shapes' | 'visibleWhen' | 'repeat' | 'hidePageNumber'>> = {}
+): Partial<Pick<IPage, 'shapes' | 'visibleWhen' | 'repeat' | 'hidePageNumber' | 'root'>> {
+  const update: Partial<Pick<IPage, 'shapes' | 'visibleWhen' | 'repeat' | 'hidePageNumber' | 'root'>> = {}
   if (dto.shapes !== undefined) update.shapes = dto.shapes
   if (dto.visibleWhen !== undefined) {
     update.visibleWhen = dto.visibleWhen === null ? undefined : conditionFields(dto.visibleWhen)
@@ -150,6 +169,7 @@ export function pageUpdateToModel(
   if (dto.repeat !== undefined) update.repeat = dto.repeat === null ? undefined : repeatFields(dto.repeat)
   // Unset rather than false: one way to say the page shows the box.
   if (dto.hidePageNumber !== undefined) update.hidePageNumber = dto.hidePageNumber ? true : undefined
+  if (dto.root !== undefined) update.root = dto.root === null ? undefined : rootFields(dto.root)
   return update
 }
 

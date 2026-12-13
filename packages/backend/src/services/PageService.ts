@@ -2,8 +2,19 @@ import { TemplateModel } from '../models/Template.js'
 import { PageModel } from '../models/Page.js'
 import { VariableDataModel } from '../models/VariableData.js'
 import { isObjectIdString, pageCreateToModel, pageToDTO, pageUpdateToModel, toObjectId } from '../models/mappers.js'
-import type { Shape, Page, PageDTO, PageRepeat, VisibilityCondition } from '@imprime/common'
-import { collectImageIds, isContainerShape, layoutTree, PAGE_NUMBER_SHAPE_ID } from '@imprime/common'
+import type {
+  GroupAlign,
+  GroupJustify,
+  GroupLayoutDirection,
+  Shape,
+  Page,
+  PageDTO,
+  PageRepeat,
+  PageRoot,
+  PageSize,
+  VisibilityCondition,
+} from '@imprime/common'
+import { collectImageIds, isContainerShape, layoutPage, PAGE_NUMBER_SHAPE_ID } from '@imprime/common'
 import { randomUUID } from 'node:crypto'
 import type { Types } from 'mongoose'
 import type { ImageService } from './ImageService.js'
@@ -16,16 +27,55 @@ function isDuplicateKey(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { code?: number }).code === 11000
 }
 
-// What a page's condition and repeat point at, as a request may set them.
-// null, from an update, removes one: it points at nothing.
+// What a page's condition and repeat point at, and its layout, as a request
+// may set them. null, from an update, removes one: it points at nothing, and
+// the page lays nothing out.
 interface PageReferences {
   shapes?: Shape[]
   visibleWhen?: VisibilityCondition | null
   repeat?: PageRepeat | null
   hidePageNumber?: boolean
+  root?: PageRoot | null
 }
 
 const isOptionalOf = (value: unknown, type: 'string' | 'boolean') => value === undefined || typeof value === type
+
+const LAYOUTS: readonly GroupLayoutDirection[] = ['none', 'horizontal', 'vertical', 'stack']
+const JUSTIFIES: readonly GroupJustify[] = ['start', 'center', 'end', 'space-between', 'space-around']
+const ALIGNS: readonly GroupAlign[] = ['start', 'center', 'end', 'stretch']
+
+const isOptionalOneOf = (value: unknown, values: readonly string[]) =>
+  value === undefined || (typeof value === 'string' && values.includes(value))
+const isLength = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0
+const isSides = (value: unknown) =>
+  typeof value === 'object' && value !== null
+  && 'top' in value && isLength(value.top)
+  && 'right' in value && isLength(value.right)
+  && 'bottom' in value && isLength(value.bottom)
+  && 'left' in value && isLength(value.left)
+
+// The page's layout, as a group's: the mapper copies only its declared fields,
+// and each must hold a value a group's would.
+function assertPageRoot(root: PageRoot | null | undefined): void {
+  if (root === undefined || root === null) return
+  if (
+    typeof root !== 'object'
+    || Array.isArray(root)
+    || !isOptionalOneOf(root.layout, LAYOUTS)
+    || !isOptionalOneOf(root.justify, JUSTIFIES)
+    || !isOptionalOneOf(root.align, ALIGNS)
+    || (root.gap !== undefined && !isLength(root.gap))
+    || (root.padding !== undefined && !isSides(root.padding))
+    || !isOptionalOf(root.fill, 'string')
+  ) {
+    throw new ValidationError(
+      `root must be an object with an optional layout (${LAYOUTS.join(', ')}), justify (${JUSTIFIES.join(', ')}), ` +
+      `align (${ALIGNS.join(', ')}), gap (a length), padding ({ top, right, bottom, left }, lengths) and fill ` +
+      '(a colour)',
+      'INVALID_PAGE_ROOT'
+    )
+  }
+}
 
 // The mapper copies only the declared fields of a condition and a repeat; each
 // must also have its declared type. The body is typed, not checked: hence the
@@ -52,6 +102,7 @@ function assertPageBindings(data: PageReferences): void {
   if (!isOptionalOf(data.hidePageNumber, 'boolean')) {
     throw new ValidationError('hidePageNumber must be a boolean', 'INVALID_PAGE_NUMBER_HIDE')
   }
+  assertPageRoot(data.root)
 }
 
 // The template's page-number box is drawn under its id on every page, which
@@ -191,6 +242,13 @@ export class PageService {
 
     const previousImageIds = data.shapes !== undefined ? collectImageIds(page.shapes) : []
     Object.assign(page, pageUpdateToModel(data))
+    // A new layout alone moves the shapes it places: laid out again, as the
+    // editor does, so that it reads where the export puts them. Shapes sent
+    // along are stored as given, as they always are.
+    if (data.root !== undefined && data.shapes === undefined) {
+      const { shapes, root } = page.toObject()
+      page.shapes = layoutPage(shapes, root, await this.pageSize(page.templateId))
+    }
     await page.save()
     await touchTemplate(page.templateId)
 
@@ -244,15 +302,16 @@ export class PageService {
     const page = await PageModel.findOne({
       _id: toObjectId(pageId),
       templateId: toObjectId(templateId),
-    }).select('shapes')
+    }).select('shapes root templateId')
     if (!page) {
       throw new NotFoundError('Page not found', 'PAGE_NOT_FOUND')
     }
 
-    // Laid out as the editor's write path does, so that the editor reads the
-    // positions and sizes the export computes.
-    const previous = page.toObject().shapes
-    const shapes = layoutTree(withShapeIds(edit(previous)))
+    // Laid out as the editor's write path does — by the page's own layout
+    // too — so that the editor reads the positions and sizes the export
+    // computes.
+    const { shapes: previous, root } = page.toObject()
+    const shapes = layoutPage(withShapeIds(edit(previous)), root, await this.pageSize(page.templateId))
     const duplicates = duplicateShapeIds(shapes)
     if (duplicates.length) {
       throw new ValidationError(
@@ -299,6 +358,7 @@ export class PageService {
       visibleWhen: source.visibleWhen,
       repeat: source.repeat,
       hidePageNumber: source.hidePageNumber,
+      root: source.root,
     })
   }
 
@@ -353,6 +413,15 @@ export class PageService {
     } catch (error) {
       console.error('Failed to release the images of a deleted page:', error)
     }
+  }
+
+  // The size every page of the template has: what a page's layout fills.
+  private async pageSize(templateId: Types.ObjectId): Promise<PageSize> {
+    const template = await TemplateModel.findById(templateId).select('pageSize')
+    if (!template) {
+      throw new NotFoundError('Template not found', 'TEMPLATE_NOT_FOUND')
+    }
+    return { width: template.pageSize.width, height: template.pageSize.height }
   }
 
   // That each referenced variable exists, not that it has the type its use

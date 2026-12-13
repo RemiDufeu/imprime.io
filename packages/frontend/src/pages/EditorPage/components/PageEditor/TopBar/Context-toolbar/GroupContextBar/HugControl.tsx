@@ -1,25 +1,28 @@
 import { Button, Tooltip } from 'antd'
 import { ShrinkOutlined } from '@ant-design/icons'
-import type { GroupShape, Shape } from '@imprime/sdk'
+import type { GroupShape } from '@imprime/sdk'
 import { getGrow, getImposedAxes } from '@imprime/sdk'
-import { useEditorStore } from '../../../../../../../store/editor/EditorStore'
-import { findShapeById } from '../../../../../../../utils/shapeTree'
+import { useCurrentPage, useEditorStore } from '../../../../../../../store/editor/EditorStore'
+import { selectPageSize } from '../../../../../../../store/editor/selectors'
+import { findLayoutParent } from '../../../../../../../utils/shapeTree'
 
 // Whether a row's width — a column's height — follows its children. A size
-// the parent imposes wins: under `stretch` there is nothing to choose, and
-// hugging and flex on one axis exclude each other, the last one set winning.
-export function HugControl({ group, shapes }: { group: GroupShape; shapes: Shape[] }) {
+// the parent imposes wins — the page's layout too, at the root: under
+// `stretch` there is nothing to choose, and hugging and flex on one axis
+// exclude each other, the last one set winning.
+export function HugControl({ group }: { group: GroupShape }) {
   const updateShape = useEditorStore(state => state.updateShape)
+  const currentPage = useCurrentPage()
+  const pageSize = useEditorStore(selectPageSize)
 
   const axis = group.layout === 'horizontal' ? 'width' : 'height'
   const what = group.layout === 'horizontal' ? "row's width" : "column's height"
-  const parentId = findShapeById(shapes, group.id)?.parentGroupId ?? null
-  const parent = parentId !== null ? findShapeById(shapes, parentId)?.shape : undefined
-  const parentMain = parent?.type === 'group' && parent.layout === 'horizontal' ? 'width'
-    : parent?.type === 'group' && parent.layout === 'vertical' ? 'height'
+  const parent = currentPage ? findLayoutParent(currentPage, pageSize, group.id) : undefined
+  const parentMain = parent?.layout === 'horizontal' ? 'width'
+    : parent?.layout === 'vertical' ? 'height'
     : null
   const growsAlong = parentMain === axis && getGrow(group) > 0
-  const stretched = parent?.type === 'group' && getImposedAxes(parent, group)[axis] && !growsAlong
+  const stretched = parent !== undefined && getImposedAxes(parent, group)[axis] && !growsAlong
 
   const hugging = group.hug === true && !stretched
   let title = `Hug: the ${what} follows its children — it grows with its copies and closes up over hidden ones.`

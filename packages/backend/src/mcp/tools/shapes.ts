@@ -62,8 +62,9 @@ export function registerShapeTools(server: McpServer, ownerId: string): void {
       title: 'Set a page\'s shapes',
       description:
         'Replace every shape of a page with this tree — to draw a page in one call, or write back a page read with ' +
-        'get_template. Groups with a layout are laid out as the editor does — build pages from them rather than ' +
-        'from x and y (see the server instructions, Layout). Returns the outline of the page: each ' +
+        'get_template. Groups with a layout are laid out as the editor does, and so are the shapes at the root by ' +
+        'the page\'s own layout (update_page root) — build pages from them rather than from x and y (see the ' +
+        'server instructions, Layout). Returns the outline of the page: each ' +
         'shape\'s id, type and box.',
       inputSchema: {
         templateId: templateIdField,
@@ -182,7 +183,8 @@ export function registerShapeTools(server: McpServer, ownerId: string): void {
       title: 'Move shapes in the tree',
       description:
         'Move shapes into a group, out of one, or to another place among their siblings — which sets their ' +
-        'stacking — on their page, each kept where it is on the page: a group with a layout places it anyway. ' +
+        'stacking — on their page, each kept where it is on the page: a group with a layout places it anyway, ' +
+        'as a page with one places the shapes at its root. ' +
         'To another page, copy_shapes then delete_shapes. Returns the outline of the shapes moved.',
       inputSchema: {
         templateId: templateIdField,
@@ -214,7 +216,8 @@ export function registerShapeTools(server: McpServer, ownerId: string): void {
       description:
         'Copy shapes, with all they hold, to a page — the same one, another of the template, or one of another of ' +
         'your templates. The copies get new ids and keep their place on the page (a group with a layout places ' +
-        'them anyway). Their variables become the target template\'s of the same name and type; one it has none ' +
+        'them anyway, as does a page with one at its root). Their variables become the target template\'s of the ' +
+        'same name and type; one it has none ' +
         'of is dropped, a text run then showing its name. Returns the outline of the copies.',
       inputSchema: {
         templateId: objectIdSchema.describe('_id of the template the shapes are on'),

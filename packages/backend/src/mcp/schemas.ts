@@ -19,6 +19,7 @@ import type {
   PageNumberKind,
   PageNumbering,
   PageRepeat,
+  PageRoot,
   PageSize,
   Paragraph,
   RectangleShape,
@@ -177,6 +178,12 @@ const cornerRadiiSchema = z.object({
   bottomLeft: lengthSchema,
 } satisfies SchemaShape<CornerRadii>).strict()
 
+// What a group — or a page, as its shapes' root group — lays its children out
+// with.
+const layoutSchema = enumOf<GroupLayoutDirection>()(['none', 'horizontal', 'vertical', 'stack'])
+const justifySchema = enumOf<GroupJustify>()(['start', 'center', 'end', 'space-between', 'space-around'])
+const alignSchema = enumOf<GroupAlign>()(['start', 'center', 'end', 'stretch'])
+
 const repeatBindingSchema = z.object({
   variableId: objectIdSchema.optional()
     .describe('_id of the object-list variable — the outermost repeat\'s, for a repeat nested in another'),
@@ -327,14 +334,14 @@ const shapeSchemas = {
     type: z.literal('group'),
     children: z.lazy(() => z.array(shapeSchema)).default(() => [])
       .describe('Shapes inside the group, back to front, positioned relative to the group\'s box'),
-    layout: enumOf<GroupLayoutDirection>()(['none', 'horizontal', 'vertical', 'stack']).optional()
+    layout: layoutSchema.optional()
       .describe('none (unset): children keep their x/y. horizontal/vertical: lined up as a CSS flex row/column, ' +
         'their x/y computed — prefer these to placing children by hand (see the server instructions, Layout). ' +
         'stack: laid over each other, each aligned by justify (horizontally) and align (vertically)'),
-    justify: enumOf<GroupJustify>()(['start', 'center', 'end', 'space-between', 'space-around']).optional()
+    justify: justifySchema.optional()
       .describe('Along the layout axis — horizontally in a stack. Unset is start. No effect while a child grows: ' +
         'no room is left to spread'),
-    align: enumOf<GroupAlign>()(['start', 'center', 'end', 'stretch']).optional()
+    align: alignSchema.optional()
       .describe('Across the layout axis — vertically in a stack. Unset is start. stretch: each child takes the ' +
         'group\'s inner size across, a column\'s width or a row\'s height (in a stack, the height only)'),
     gap: lengthSchema.optional().describe('Space between laid-out children'),
@@ -392,6 +399,29 @@ export const pageNumberingChangeSchema = z.object({
 export const textShapeSchema = shapeSchemas.text
 
 // ============================================
+// Page layout
+// ============================================
+
+// The page as the root group of its shapes: a group's layout fields and its
+// background, over the whole page. Here rather than with the page's other
+// fields, for it is made of the shapes' schemas.
+export const pageRootSchema = z.object({
+  layout: layoutSchema.optional()
+    .describe('none (unset): the shapes at the root keep their x/y. horizontal/vertical: lined up across the page ' +
+      'as a CSS flex row/column, their x/y computed, as a group lays out its children. stack: laid over each ' +
+      'other, each aligned by justify (horizontally) and align (vertically)'),
+  justify: justifySchema.optional()
+    .describe('Along the layout axis — horizontally in a stack. Unset is start. No effect while a shape grows'),
+  align: alignSchema.optional()
+    .describe('Across the layout axis — vertically in a stack. Unset is start. stretch: each shape takes the ' +
+      'page\'s inner size across: its width less the padding, in a column'),
+  gap: lengthSchema.optional().describe('Space between the shapes the page lays out'),
+  padding: sidesSchema.optional().describe('The page\'s margins: space between its edges and the shapes it lays out'),
+  fill: colorSchema.optional()
+    .describe('The page\'s background, under every shape, whatever the layout. Unset leaves the page white'),
+} satisfies SchemaShape<PageRoot>).strict()
+
+// ============================================
 // Template files
 // ============================================
 
@@ -415,6 +445,7 @@ const templateFilePageSchema = z.object({
   visibleWhen: visibilityConditionSchema.optional(),
   repeat: pageRepeatSchema.optional(),
   hidePageNumber: z.boolean().optional(),
+  root: pageRootSchema.optional(),
 } satisfies SchemaShape<TemplateFileDTO.FilePage>)
 
 const templateFileImageSchema = z.object({
