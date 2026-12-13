@@ -4,7 +4,7 @@ Thank you for your interest in Imprime! Bug reports, ideas, and pull requests ar
 
 ## Report a bug
 
-Open an [issue](https://github.com/RemiDufeu/imprime.io/issues) with:
+Open an [issue](https://github.com/imprime-io/imprime.io/issues) with:
 
 - what you did, what you expected, and what happened
 - the version you run, or "app.imprime.io"
@@ -14,7 +14,7 @@ Report a security problem privately instead: see [SECURITY.md](./SECURITY.md).
 
 ## Suggest a feature
 
-Check the [roadmap](./README.md#roadmap) and the [open issues](https://github.com/RemiDufeu/imprime.io/issues) first. If your idea is already there, add a 👍 or a comment. If not, open an issue that describes what you want to do, and why.
+Check the [roadmap](./README.md#roadmap) and the [open issues](https://github.com/imprime-io/imprime.io/issues) first. If your idea is already there, add a 👍 or a comment. If not, open an issue that describes what you want to do, and why.
 
 ## Open a pull request
 

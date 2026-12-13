@@ -2,7 +2,7 @@
 
 Imprime runs as one container — the API, serving the editor on the same
 address — beside a MongoDB. The image is published at
-`ghcr.io/remidufeu/imprime`, for amd64 and arm64: nothing needs to be cloned or
+`ghcr.io/imprime-io/imprime`, for amd64 and arm64: nothing needs to be cloned or
 built.
 
 ## What you need
@@ -124,13 +124,18 @@ The compose files run the release `1.1.0`. To run another one, set the image
 in `.env`:
 
 ```bash
-IMPRIME_IMAGE=ghcr.io/remidufeu/imprime:1.1.0
+IMPRIME_IMAGE=ghcr.io/imprime-io/imprime:1.1.0
 ```
 
 Releases are tagged by their version, `1.1.0`, and every build by its commit,
 `sha-abc1234`. `latest` follows the main branch, released or not. To update,
 change the tag, then `docker compose pull && docker compose up -d`. Back up
 first (see [Backups](#backups)).
+
+The image used to be published as `ghcr.io/remidufeu/imprime`, which gets no
+new release. An installation set up before the move still names it, in its
+`.env` or in the compose file it was given — Coolify's, pasted: replace it
+with `ghcr.io/imprime-io/imprime`. The tags are the same.
 
 ## Backups
 
