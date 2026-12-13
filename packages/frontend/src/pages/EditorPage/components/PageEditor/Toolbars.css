@@ -19,6 +19,12 @@
     gap: var(--space-s);
 }
 
+/* antd's Divider between a context bar's sections: as tall as its controls
+   rather than its 0.9em of text. */
+.context-toolbar .ant-divider-vertical {
+    height: 24px;
+}
+
 /* The small chevron of a button that opens a menu of options. */
 .toolbar-container .toolbar-caret {
     font-size: 8px;

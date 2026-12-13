@@ -31,7 +31,7 @@ function PageContextBarContent({ page, pageNumber }: { page: Page; pageNumber: n
   return (
     <div className="toolbar-container context-toolbar">
       <span className="toolbar-label">Page {pageNumber}</span>
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
       <div className="toolbar-item">
         <BindingButton
           icon={<RetweetOutlined />}
@@ -59,7 +59,7 @@ function PageContextBarContent({ page, pageNumber }: { page: Page; pageNumber: n
           broken={page.visibleWhen !== undefined && !page.visibleWhen.variableId}
         />
       </div>
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
       <LayoutControls
         page
         group={pageRootGroup(page.root, pageSize, page.shapes)}
@@ -73,7 +73,7 @@ function PageContextBarContent({ page, pageNumber }: { page: Page; pageNumber: n
           onClear={() => updatePageRoot(page._id, { fill: undefined })}
         />
       </div>
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
       <div className="toolbar-item">
         <PageNumberingControl page={page} />
       </div>

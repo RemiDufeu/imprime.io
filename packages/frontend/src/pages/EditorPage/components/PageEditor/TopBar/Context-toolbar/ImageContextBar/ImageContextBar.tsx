@@ -79,7 +79,7 @@ export function ImageContextBar() {
         </Tooltip>
       </div>
 
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
 
       <div className="toolbar-item">
         <span className="toolbar-label">Fit</span>
@@ -97,7 +97,7 @@ export function ImageContextBar() {
         />
       </div>
 
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
 
       <div className="toolbar-item">
         <span className="toolbar-label">Opacity</span>
@@ -124,14 +124,14 @@ export function ImageContextBar() {
         />
       </div>
 
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
 
       {/* A width alone draws nothing: any border edit but clearing the colour
           gives a box without one the drawing colour. Always, so that an edit's undo
           step merges with the next same edit (`updateShape` keys on fields). */}
       <StrokeControls value={stroke} onChange={(patch) => updateShape(shape.id, { stroke: shape.stroke ?? drawStyle.stroke, ...patch })} />
 
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
 
       <FlexControl shape={shape} />
       <ConditionControl shape={shape} />

@@ -2,6 +2,11 @@ import { Modal } from 'antd'
 import { useEditorStore } from '../../../../../../../store/editor/EditorStore'
 import { VariableForm } from './VariableForm/VariableForm'
 
+// One width whatever the type, so that picking one does not resize the
+// window under the pointer: a list's — item fields, and a default edited as a
+// table with nested lists in it. antd keeps a modal within the viewport.
+const FORM_WIDTH = 960
+
 /**
  * Hosts the variable create/edit form.
  *
@@ -39,7 +44,9 @@ export function VariableFormModal() {
       footer={null}
       maskClosable={false}
       destroyOnHidden
-      width={480}
+      // Tall with a list: centred, it keeps clear of both edges.
+      centered
+      width={FORM_WIDTH}
     >
       <VariableForm
         variable={editing}

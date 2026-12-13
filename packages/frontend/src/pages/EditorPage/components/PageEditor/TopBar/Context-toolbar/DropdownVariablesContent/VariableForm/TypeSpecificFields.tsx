@@ -19,9 +19,9 @@ function itemFieldsProblem(fields: VariableItemField[] | undefined, listName?: s
   return null
 }
 
-// The settings only one type has: a string's length limit, a list's item limit
-// and the fields its items carry.
-export function TypeSpecificFields({ type }: { type: VariableType }) {
+// A string's length limit, or a list's item limit, under the type. None for
+// another type.
+export function LimitField({ type }: { type: VariableType }) {
   if (type === 'string') {
     return (
       <Form.Item
@@ -29,40 +29,45 @@ export function TypeSpecificFields({ type }: { type: VariableType }) {
         name="maxLength"
         tooltip="Most characters a value may have, so the template can be designed for the longest one. A longer value fails the export."
       >
-        <InputNumber min={1} precision={0} placeholder="Unlimited" />
+        <InputNumber className="variable-form-number" min={1} precision={0} placeholder="Unlimited" />
       </Form.Item>
     )
   }
 
   if (type === 'object-list') {
     return (
-      <>
-        <Form.Item
-          label="Max Items"
-          name="maxItems"
-          tooltip="Most items a list may have, so the template can be designed for the longest one. A longer list fails the export."
-        >
-          <InputNumber min={1} precision={0} placeholder="Unlimited" />
-        </Form.Item>
-
-        <Form.Item
-          label="Item Fields"
-          name="itemFields"
-          tooltip="Declared once, then offered by the pickers inside a for group"
-          rules={[
-            {
-              validator: (_, value: VariableItemField[] | undefined) => {
-                const problem = itemFieldsProblem(value)
-                return problem === null ? Promise.resolve() : Promise.reject(new Error(problem))
-              },
-            },
-          ]}
-        >
-          <ItemFieldsEditor />
-        </Form.Item>
-      </>
+      <Form.Item
+        label="Max Items"
+        name="maxItems"
+        tooltip="Most items a list may have, so the template can be designed for the longest one. A longer list fails the export."
+      >
+        <InputNumber className="variable-form-number" min={1} precision={0} placeholder="Unlimited" />
+      </Form.Item>
     )
   }
 
   return null
+}
+
+// The fields a list's items carry. None for another type.
+export function ItemFieldsField({ type }: { type: VariableType }) {
+  if (type !== 'object-list') return null
+
+  return (
+    <Form.Item
+      label="Item Fields"
+      name="itemFields"
+      tooltip="Declared once, then offered by the pickers inside a for group"
+      rules={[
+        {
+          validator: (_, value: VariableItemField[] | undefined) => {
+            const problem = itemFieldsProblem(value)
+            return problem === null ? Promise.resolve() : Promise.reject(new Error(problem))
+          },
+        },
+      ]}
+    >
+      <ItemFieldsEditor className="variable-form-item-fields" />
+    </Form.Item>
+  )
 }

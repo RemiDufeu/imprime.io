@@ -18,11 +18,11 @@ export function GroupContextBar() {
   return (
     <div className="toolbar-container context-toolbar">
       <RepeatControl group={group} />
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
       <LayoutControls group={group} onChange={changes => updateShape(group.id, changes)} />
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
       <BoxControls group={group} />
-      <Divider type="vertical" style={{ height: '24px' }} />
+      <Divider type="vertical" />
       <FlexControl shape={group} />
       <ConditionControl shape={group} />
     </div>
